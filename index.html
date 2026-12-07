@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תפוס! – משחק טלפונים לחיידר</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Rubik:wght@600;700;800&family=Heebo:wght@400;600;700&display=swap">
+<style>
+/* תפוס! – מסך כיתה (מחשב/מקרן) + טלפונים. נייבי וזהב של עולים בתורה, רקע לבן, בלי צללים וגרדיאנטים. */
+:root{--navy:#001646;--shield:#244283;--blue:#015ab0;--gold:#f9bb3b;--gold-d:#b87810;--cream:#fff6dc;--panel:#f3f6fc;--line:#d4dbea;--ink:#0f1a38;--muted:#4a5672;--red:#c0392b;--green:#2e8b57;--nik:"Frank Ruhl Libre","Noto Serif Hebrew",serif;--disp:Rubik,Heebo,sans-serif;--txt:Heebo,Rubik,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:var(--txt);background:#fff;color:var(--ink);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer}
+.view{position:fixed;inset:0;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+.n{font-family:var(--nik);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- בחירת תפקיד -->
+<style>
+#v-choose{align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center}
+.logo-word{font:800 clamp(64px,14vw,140px)/1 var(--disp);color:var(--navy);margin:0}
+.logo-word span{color:var(--gold-d)}
+.tag{font:600 clamp(16px,2.4vw,22px) var(--txt);color:var(--muted);margin:0}
+.choices{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+.choice{border:3px solid var(--line);background:var(--panel);border-radius:24px;padding:22px 30px;min-width:240px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--navy)}
+.choice strong{font:800 26px var(--disp)}
+.choice span{font-size:15px;color:var(--muted)}
+.choice.main{background:var(--navy);border-color:var(--navy);color:#fff}
+.choice.main span{color:var(--gold)}
+</style>
+<section class="view" id="v-choose">
+  <h1 class="logo-word">תָּפוּס<span>!</span></h1>
+  <p class="tag">מסתכלים על הלוח, מוצאים בטלפון, תופסים ראשונים</p>
+  <div class="choices">
+    <button class="choice" id="chPlayer" type="button"><strong>אני שחקן</strong><span>בטלפון</span></button>
+    <button class="choice main" id="chHost" type="button"><strong>מסך הכיתה</strong><span>במחשב או במקרן</span></button>
+  </div>
+</section>
+
+<!-- מסך הכיתה -->
+<style>
+.hbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:10px 22px;border-bottom:5px solid var(--gold);flex:none}
+.hbar h1{margin:0;font:800 clamp(26px,3vw,38px) var(--disp)}
+.hbar h1 span{color:var(--gold)}
+.hbar p{margin:0;color:var(--gold);font:600 16px var(--txt);flex:1}
+.conn{display:flex;align-items:center;gap:8px;font:600 14px var(--txt)}
+.conn i{width:12px;height:12px;border-radius:50%;background:var(--red)}
+.conn.on i{background:#3ecf7a}
+.hbtn{border:2px solid var(--shield);background:transparent;color:#fff;border-radius:12px;padding:7px 14px;font:700 15px var(--disp)}
+.hmain{flex:1;min-height:0;position:relative}
+/* lobby */
+.lobby{position:absolute;inset:0;display:grid;grid-template-columns:minmax(260px,.9fr) 1.4fr;gap:28px;padding:3vh 3vw}
+.qrcard{border:3px solid var(--navy);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+.qrcard h2{margin:0;font:800 26px var(--disp);color:var(--navy)}
+.qrbox{width:min(30vh,260px);height:min(30vh,260px);display:flex;align-items:center;justify-content:center;background:#fff}
+.qrbox img,.qrbox canvas,.qrbox svg{width:100%!important;height:100%!important}
+.qrcode-num{font:700 18px var(--disp);color:var(--muted)}.qrcode-num b{color:var(--navy);font-size:26px;letter-spacing:.12em}
+.qrcard ol{margin:0;padding-inline-start:22px;text-align:right;font-size:16px;line-height:1.6;color:var(--ink)}
+.side{display:flex;flex-direction:column;gap:2.2vh;min-height:0}
+.side h3{margin:0;font:800 22px var(--disp);color:var(--navy)}
+.side .hint{margin:0;color:var(--muted);font-size:15px}
+.phones{display:flex;flex-wrap:wrap;gap:12px;min-height:64px}
+.ph{border:3px solid var(--line);background:#fff;border-radius:18px;padding:10px 22px;font:800 26px var(--disp);color:var(--navy);display:flex;align-items:center;gap:10px}
+.ph small{font:600 13px var(--txt);color:var(--muted)}
+.ph.on{background:var(--gold);border-color:var(--gold-d);color:#1b1300}
+.ph.on small{color:#1b1300}
+.empty{color:var(--muted);font-size:17px;align-self:center}
+.modes{display:flex;gap:12px;flex-wrap:wrap}
+.mode{border:3px solid var(--line);background:var(--panel);border-radius:18px;padding:12px 18px;text-align:right;color:var(--navy);min-width:220px}
+.mode strong{display:block;font:800 21px var(--disp)}
+.mode span{font-size:14px;color:var(--muted)}
+.mode[aria-pressed="true"]{border-color:var(--navy);background:var(--navy);color:#fff}
+.mode[aria-pressed="true"] span{color:var(--gold)}
+.start{align-self:flex-start;background:var(--gold);color:#1b1300;border:0;border-radius:20px;padding:16px 46px;font:800 30px var(--disp);box-shadow:0 5px 0 var(--gold-d)}
+.start:disabled{opacity:.45;cursor:default}
+.start:active{transform:translateY(3px);box-shadow:0 2px 0 var(--gold-d)}
+.kinds{display:flex;gap:8px;flex-wrap:wrap}
+.kind{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:700 15px var(--disp);color:var(--navy)}
+.kind[aria-pressed="true"]{background:var(--shield);border-color:var(--shield);color:#fff}
+/* game */
+.game{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:2vw;padding:2.5vh 2.5vw}
+.lane{border:3px solid var(--line);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2vh 1vw;position:relative;overflow:hidden}
+.lane .nm{font:800 clamp(28px,4vh,46px) var(--disp);color:var(--navy)}
+.lane .sc{font:800 clamp(50px,10vh,110px)/1 var(--disp);color:var(--gold-d)}
+.ladder{display:flex;align-items:flex-end;gap:5px;height:34vh;width:100%;padding:0 6%}
+.ladder i{flex:1;background:var(--line);border-radius:7px 7px 2px 2px;transition:background .3s}
+.ladder i.on{background:var(--gold)}
+.ladder svg{width:15%;flex:none;align-self:flex-start}
+.lane.win{border-color:var(--gold);background:var(--cream)}
+.lane.wrong{animation:shake .35s}
+.lane.off{opacity:.35}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.center{border:3px solid var(--navy);border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5vh;position:relative;overflow:hidden;text-align:center;padding:2vh 1vw}
+.center .lbl{font:800 clamp(22px,3.6vh,38px) var(--disp);color:var(--navy)}
+.center .tgt{font:700 clamp(90px,26vh,280px)/1.25 var(--nik);color:var(--ink);white-space:nowrap}
+.center .tgt.word{font-size:clamp(70px,19vh,210px)}
+.center .tgt.cnt{font:800 clamp(110px,30vh,320px)/1 var(--disp);color:var(--gold-d)}
+.center .sub{font:800 clamp(24px,4.5vh,48px) var(--disp);border-radius:16px;padding:0 24px}
+.center .sub.rosh{background:var(--navy);color:var(--gold)}
+.center .sub.beten{background:var(--gold);color:#1b1300}
+.center .res{font:800 clamp(24px,4.5vh,46px) var(--disp);color:var(--gold-d);min-height:1.2em}
+.center .rnd{position:absolute;top:12px;inset-inline-start:18px;font:700 15px var(--disp);color:var(--muted)}
+.timebar{position:absolute;bottom:0;inset-inline:0;height:12px;background:var(--panel)}
+.timebar i{display:block;height:100%;background:var(--gold);width:100%;transition:width .9s linear}
+.coop .center .big{font:800 clamp(80px,20vh,200px)/1 var(--disp);color:var(--gold-d)}
+.foot{flex:none;display:flex;gap:10px;justify-content:center;padding:8px;border-top:1px solid var(--line)}
+.ctl{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 16px;font:700 16px var(--disp);color:var(--navy)}
+.endcard{position:absolute;inset:0;background:rgba(0,22,70,.88);display:flex;align-items:center;justify-content:center;z-index:5}
+.endcard>div{background:#fff;border:6px solid var(--gold);border-radius:32px;padding:5vh 6vw;text-align:center;display:flex;flex-direction:column;gap:2vh;align-items:center}
+.endcard h2{margin:0;font:800 clamp(40px,8vh,84px) var(--disp);color:var(--navy)}
+.endcard p{margin:0;font:700 clamp(20px,3.4vh,32px) var(--disp);color:var(--gold-d)}
+.burst{position:fixed;inset:0;pointer-events:none;z-index:9}
+.burst i{position:absolute;width:22px;height:22px;background:var(--gold);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:fly 1.3s ease-out forwards}
+@keyframes fly{from{transform:translate(0,0) scale(.4);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1.5) rotate(170deg);opacity:0}}
+.noroom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font:700 22px var(--disp);color:var(--navy);background:#fff;z-index:6}
+</style>
+<section class="view" id="v-host" hidden>
+  <header class="hbar">
+    <h1>תָּפוּס<span>!</span></h1>
+    <p id="hSub">מסתכלים על הלוח, תופסים בטלפון</p>
+    <div class="conn" id="hConn"><i></i><span>מתחבר...</span></div>
+    <button class="hbtn" id="hFs" type="button">מסך מלא</button>
+  </header>
+  <div class="hmain">
+    <div class="lobby" id="lobby">
+      <div class="qrcard">
+        <h2>סורקים ומצטרפים</h2>
+        <div class="qrbox" id="qr"></div>
+        <div class="qrcode-num">קוד המשחק: <b id="qrCode">····</b></div>
+        <ol>
+          <li>סורקים את הקוד במצלמה של הטלפון</li>
+          <li>בוחרים את השם</li>
+          <li>מחכים שהמורה יתחיל</li>
+        </ol>
+      </div>
+      <div class="side">
+        <div>
+          <h3>מי מחובר?</h3>
+          <p class="hint">משחקים שניים בכל פעם. לוחצים על שם כדי לבחור מי משחק עכשיו.</p>
+        </div>
+        <div class="phones" id="phones"><span class="empty">עוד אין טלפונים מחוברים</span></div>
+        <div class="modes">
+          <button class="mode" type="button" data-mode="duel" aria-pressed="true"><strong>דו־קרב</strong><span>מי ראשון ל־7 תפיסות?</span></button>
+          <button class="mode" type="button" data-mode="coop" aria-pressed="false"><strong>ביחד נגד השעון</strong><span>כמה נתפוס יחד בדקה אחת?</span></button>
+        </div>
+        <div>
+          <h3 style="font-size:18px;margin-bottom:6px">מה תופסים?</h3>
+          <div class="kinds" id="kinds">
+            <button class="kind" type="button" data-k="letter" aria-pressed="true">אותיות</button>
+            <button class="kind" type="button" data-k="nikud" aria-pressed="true">ראש או בטן</button>
+            <button class="kind" type="button" data-k="word" aria-pressed="true">מילים</button>
+          </div>
+        </div>
+        <button class="start" id="startBtn" type="button" disabled>מתחילים!</button>
+      </div>
+    </div>
+    <div class="game" id="game" hidden>
+      <div class="lane" id="laneA"></div>
+      <div class="center" id="center">
+        <div class="rnd" id="rnd"></div>
+        <div class="lbl" id="lbl"></div>
+        <div class="tgt" id="tgt"></div>
+        <div class="sub" id="sub"></div>
+        <div class="res" id="res"></div>
+        <div class="timebar" id="timebar" hidden><i id="timefill"></i></div>
+      </div>
+      <div class="lane" id="laneB"></div>
+    </div>
+    <div class="endcard" id="endcard" hidden><div><h2 id="endTitle"></h2><p id="endText"></p><button class="start" id="againBtn" type="button">עוד משחק</button></div></div>
+    <div class="noroom" id="noroom" hidden>אין חיבור לאינטרנט כרגע.<br>בודקים את האינטרנט ומרעננים את הדף.</div>
+  </div>
+  <div class="foot" id="hFoot" hidden>
+    <button class="ctl" id="stopBtn" type="button">עוצרים וחוזרים לבחירה</button>
+    <button class="ctl" id="skipBtn" type="button">דילוג על הסיבוב</button>
+  </div>
+</section>
+<div class="burst" id="burst"></div>
+
+<!-- טלפון -->
+<style>
+#v-player{background:#fff}
+.pbar{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:4px solid var(--gold);flex:none}
+.pbar b{font:800 26px var(--disp)}
+.pbar span{font:800 26px var(--disp);color:var(--gold)}
+.pbar button{background:transparent;border:2px solid var(--shield);color:#fff;border-radius:10px;padding:4px 10px;font:600 13px var(--txt)}
+.pbody{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:16px;text-align:center}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:420px}
+.names button{border:3px solid var(--line);background:var(--panel);border-radius:18px;padding:20px 8px;font:800 30px var(--disp);color:var(--navy)}
+.pmsg{font:800 clamp(28px,8vw,44px) var(--disp);color:var(--navy);margin:0}
+.psub{font:600 18px var(--txt);color:var(--muted);margin:0}
+.pcnt{font:800 34vw/1 var(--disp);color:var(--gold-d)}
+.look{font:800 20px var(--disp);color:var(--shield);flex:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:12px;width:100%;flex:1;min-height:0;max-width:520px}
+.tile{border:3px solid var(--navy);background:#fff;border-radius:20px;font:700 clamp(34px,11vw,64px)/1.3 var(--nik);color:var(--ink);padding:0 4px;touch-action:manipulation}
+.tile.sm{font-size:clamp(26px,8vw,46px)}
+.tile.ok{background:var(--green);border-color:var(--green);color:#fff}
+.tile.bad{background:var(--red);border-color:var(--red);color:#fff;animation:shake .35s}
+.tiles.frozen .tile{opacity:.4}
+.tiles.four{grid-template-rows:repeat(2,1fr)}
+.tiles.four .tile{font-size:clamp(40px,13vw,76px)}
+.tiles.four .tile.sm{font-size:clamp(30px,10vw,54px)}
+.star{width:90px;height:90px}
+</style>
+<section class="view" id="v-player" hidden>
+  <header class="pbar"><b id="pName">תפוס!</b><span id="pScore"></span><button id="pChange" type="button">החלפת שם</button></header>
+  <div class="pbody" id="pbody"></div>
+</section>
+
+<script src="qrcode.js"></script>
+<script src="peerjs.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const APP_URL = location.origin + location.pathname;
+  const JOIN = (location.hash || "").replace("#", "").replace(/[^0-9]/g, "");
+
+  /* ---------- תוכן (שבוע מקץ + חנוכה) ---------- */
+  const KIDS = ["גבריאל", "לוי", "דוד", "יהודה", "נח", "יוספי"];
+  const WORDS = ["הוּא","הָיָה","אוֹמֵר","אִם","אֵין","אֲנִי","לִי","מִי","וּכְשֶׁאֲנִי","לְעַצְמִי","מָה","וְאִם","לֹא","עַכְשָׁיו","אֵימָתַי",
+    "יוֹסֵף","פַּרְעֹה","חֲלוֹם","פָּרוֹת","שֶׁבַע","רָעָב","בָּר","מִצְרַיִם","אַחִים","שִׁמְעוֹן","בִּנְיָמִין","גָּבִיעַ","שַׂק","כֶּסֶף",
+    "נֵס","גָּדוֹל","שָׁם","נֵר","שֶׁמֶן","סְבִיבוֹן","חֲנֻכָּה","אוֹר"];
+  const ROSH = ["הוֹ","לוֹ","יוֹ","מוֹ","רוֹ","בּוֹ","נוֹ","שׁוֹ","סוֹ","דוֹ","טוֹ","כּוֹ"];
+  const BETEN = ["הוּ","לוּ","יוּ","מוּ","רוּ","בּוּ","נוּ","שׁוּ","סוּ","דוּ","טוּ","כּוּ"];
+  const LGROUPS = [["ב","כ","פ"],["ד","ר","ך"],["ה","ח","ת"],["ו","ז","ן"],["ג","נ","צ"],["ט","מ","ס","ם"],["ע","צ","ש"],["א","ע","ח"],["ק","ה","ל"],["י","ו","ז"]];
+  const ALL_L = "אבגדהוזחטיכלמנסעפצקרשת".split("");
+  const KIND_LABEL = { letter: "מוֹצְאִים אֶת הָאוֹת", nikud: "", word: "מוֹצְאִים אֶת הַמִּלָּה" };
+
+  const rnd = n => Math.floor(Math.random() * n);
+  const pick = a => a[rnd(a.length)];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const plain = w => w.replace(/[֑-ׇ]/g, "");
+
+  /* יהודה ודוד: 4 משבצות במקום 6, ואפשרויות שלא דומות למטרה. לא מוצג בשום מקום. */
+  const EASY = ["יהודה", "דוד"];
+  const sim = (a, b) => { const s = new Set(plain(a)); return [...plain(b)].filter(c => s.has(c)).length; };
+  function makeRound(kind, easyOn) {
+    if (kind === "letter") {
+      const g = pick(LGROUPS), t = pick(g);
+      const near = new Set(LGROUPS.filter(x => x.includes(t)).flat());
+      const hard = g.filter(x => x !== t).concat(shuffle(ALL_L.filter(x => !g.includes(x)))).slice(0, 5);
+      const easy = shuffle(ALL_L.filter(x => !near.has(x))).slice(0, 3);
+      return { kind, target: t, label: KIND_LABEL.letter, correct: t, hard, easy };
+    }
+    if (kind === "nikud") {
+      const up = Math.random() < 0.5, t = pick(up ? ROSH : BETEN);
+      const other = shuffle(up ? BETEN : ROSH);
+      return { kind, target: up ? "וֹ" : "וּ", sub: up ? "רֹאשׁ – אוֹ" : "בֶּטֶן – אוּ", up, label: up ? "מוֹצְאִים רֹאשׁ!" : "מוֹצְאִים בֶּטֶן!", correct: t, hard: other.slice(0, 5), easy: other.slice(0, 3) };
+    }
+    const src = easyOn ? WORDS.filter(w => plain(w).length <= 4) : WORDS;
+    const t = pick(src);
+    const rest = shuffle(WORDS.filter(w => w !== t && plain(w) !== plain(t))).map(w => [w, sim(t, w) + Math.random() * 1.5]);
+    const hard = rest.slice().sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
+    const easy = rest.slice().sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
+    return { kind, target: t, label: KIND_LABEL.word, correct: t, hard, easy };
+  }
+
+  /* ---------- צליל וחגיגה ---------- */
+  let actx = null;
+  function tone(fs) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      fs.forEach((f, i) => {
+        const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.1;
+        o.type = "triangle"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.3);
+      });
+    } catch (e) {}
+  }
+  function burst(x, y, n = 18, spread = 240) {
+    const box = $("burst");
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement("i"), a = i / n * Math.PI * 2, d = spread * (0.6 + Math.random() * 0.6);
+      s.style.left = x + "px"; s.style.top = y + "px";
+      s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d + "px");
+      box.appendChild(s); setTimeout(() => s.remove(), 1400);
+    }
+  }
+  const STAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L24 33.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z" fill="#f9bb3b" stroke="#b87810" stroke-width="2" stroke-linejoin="round"/></svg>';
+
+  /* ---------- בחירת תפקיד ---------- */
+  let role = null;
+  try { role = sessionStorage.getItem("catch-role"); } catch (e) {}
+  function go(r) {
+    role = r; try { sessionStorage.setItem("catch-role", r); } catch (e) {}
+    $("v-choose").hidden = true;
+    $("v-host").hidden = r !== "host"; $("v-player").hidden = r !== "player";
+    if (r === "host") hostInit(); else playerInit();
+  }
+  $("chHost").addEventListener("click", () => go("host"));
+  $("chPlayer").addEventListener("click", () => go("player"));
+
+  /* ---------- חיבור בין המכשירים: PeerJS (WebRTC), בלי חשבון ---------- */
+  const PREFIX = "olim-tofes-";
+  function hostRoom() {
+    return new Promise(resolve => {
+      let code = ""; try { code = localStorage.getItem("tofes-code") || ""; } catch (e) {}
+      if (!/^\d{4}$/.test(code)) code = String(1000 + rnd(9000));
+      const conns = {}, pres = {}, L = { peers: [], conn: [] };
+      let peer, opened = false;
+      const list = () => Object.keys(conns).map(id => ({ peer: id, sameTab: false, presence: pres[id] || {} }));
+      const fire = (joined, updated, left) => L.peers.forEach(f => f({ peers: list(), joined, updated, left }));
+      const conn = c => L.conn.forEach(f => f(c));
+      const api = {
+        code: () => code,
+        emit: async (topic, data) => { const m = JSON.stringify({ t: topic, d: data }); for (const id in conns) try { conns[id].open && conns[id].send(m); } catch (e) {} },
+        presence: async () => {}, on: () => () => {},
+        onPeers: f => { L.peers.push(f); return () => {}; },
+        onConnection: f => { L.conn.push(f); f(opened); return () => {}; }
+      };
+      function start() {
+        peer = new Peer(PREFIX + code, window.PEER_OPTS || {});
+        peer.on("open", () => { opened = true; try { localStorage.setItem("tofes-code", code); } catch (e) {} conn(true); resolve(api); });
+        peer.on("error", e => {
+          if (e && e.type === "unavailable-id") { try { peer.destroy(); } catch (x) {} code = String(1000 + rnd(9000)); start(); return; }
+          if (!opened) { conn(false); }
+        });
+        peer.on("disconnected", () => { conn(false); setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1500); });
+        peer.on("connection", c => {
+          c.on("open", () => { const old = conns[c.peer]; conns[c.peer] = c; if (old && old !== c) try { old.close(); } catch (e) {} fire([{ peer: c.peer, presence: pres[c.peer] || {} }], [], []); });
+          c.on("data", raw => {
+            let m; try { m = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { return; }
+            if (!m || m.t !== "pr" || typeof m.p !== "object") return;
+            pres[c.peer] = m.p; fire([], [{ peer: c.peer, presence: m.p }], []);
+          });
+          c.on("close", () => { if (conns[c.peer] === c) { delete conns[c.peer]; delete pres[c.peer]; fire([], [], [{ peer: c.peer }]); } });
+        });
+      }
+      start();
+      setTimeout(() => resolve(opened ? api : null), 12000);
+    });
+  }
+  function playerRoom(code) {
+    return new Promise(resolve => {
+      const L = { state: [], peers: [], conn: [] };
+      let mine = {}, c = null, myId = null, resolved = false;
+      const sendPr = () => { try { c && c.open && c.send(JSON.stringify({ t: "pr", p: mine })); } catch (e) {} };
+      const api = {
+        emit: async () => {},
+        presence: async patch => { for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } sendPr(); },
+        on: (t, f) => { if (t === "state") L.state.push(f); return () => {}; },
+        onPeers: f => { L.peers.push(f); if (myId) f({ peers: [{ peer: myId, sameTab: true }], joined: [], updated: [], left: [] }); return () => {}; },
+        onConnection: f => { L.conn.push(f); return () => {}; }
+      };
+      const peer = new Peer(window.PEER_OPTS || {});
+      function dial() {
+        try { if (c) c.close(); } catch (e) {}
+        c = peer.connect(PREFIX + code, { reliable: true });
+        c.on("open", () => { sendPr(); L.conn.forEach(f => f(true)); if (!resolved) { resolved = true; resolve(api); } });
+        c.on("data", raw => { let m; try { m = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { return; } if (m && m.t === "state") L.state.forEach(f => f({ data: m.d, sameTab: false })); });
+        c.on("close", () => { L.conn.forEach(f => f(false)); setTimeout(dial, 1500); });
+        c.on("error", () => {});
+      }
+      peer.on("open", id => { myId = id; L.peers.forEach(f => f({ peers: [{ peer: id, sameTab: true }], joined: [], updated: [], left: [] })); dial(); });
+      peer.on("error", e => { if (e && e.type === "peer-unavailable") setTimeout(dial, 2000); });
+      peer.on("disconnected", () => { setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1500); });
+      setTimeout(() => { if (!resolved) { resolved = true; resolve(api); } }, 1500);  /* ממשיכים לנסות ברקע */
+    });
+  }
+
+  /* =====================================================================
+     מסך הכיתה: הוא שמנהל את המשחק ושולח את המצב לטלפונים
+     ===================================================================== */
+  let room = null;
+  const H = { phones: {}, active: [], mode: "duel", kinds: ["letter", "nikud", "word"] };
+  let S = { phase: "lobby" };
+  let seen = {}, timers = [], beat = 0, coopTick = 0;
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; clearInterval(coopTick); };
+  const GOAL = 7, COOP_SECS = 60;
+
+  async function hostInit() {
+    renderLobby();
+    room = await hostRoom(); renderQR();
+    if (!room) { $("noroom").hidden = false; return; }
+    room.onConnection(c => { $("hConn").classList.toggle("on", c); $("hConn").lastChild.textContent = c ? "מחובר" : "מתחבר..."; }, () => { $("noroom").hidden = false; });
+    room.presence({ role: "host" }).catch(() => {});
+    room.onPeers(ch => {
+      const now = {};
+      ch.peers.forEach(p => {
+        const pr = p.presence || {};
+        if (!p.sameTab && pr.role === "player" && KIDS.includes(pr.name)) now[p.peer] = pr.name;
+      });
+      H.phones = now;
+      H.active = H.active.filter(id => now[id]);
+      if (S.phase === "lobby") { for (const id in now) if (H.active.length < 2 && !H.active.includes(id)) H.active.push(id); renderLobby(); }
+      if (ch.joined.length) send();
+      [...ch.updated, ...ch.joined].forEach(p => onTap(p));
+      if (S.phase !== "lobby") renderGame();
+    });
+    clearInterval(beat); beat = setInterval(send, 1500);
+  }
+
+  function renderQR() {
+    const box = $("qr"); box.textContent = "";
+    if (!room || !window.qrcode) { box.textContent = "מתחבר..."; return; }
+    try { const q = qrcode(0, "M"); q.addData(APP_URL + "#" + room.code()); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }).replace(/fill="black"/g, 'fill="#001646"'); } catch (e) {}
+    $("qrCode").textContent = room.code();
+  }
+
+  function renderLobby() {
+    $("lobby").hidden = false; $("game").hidden = true; $("hFoot").hidden = true; $("endcard").hidden = true;
+    const box = $("phones"); box.textContent = "";
+    const ids = Object.keys(H.phones);
+    if (!ids.length) { const s = document.createElement("span"); s.className = "empty"; s.textContent = "עוד אין טלפונים מחוברים"; box.appendChild(s); }
+    ids.forEach(id => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "ph" + (H.active.includes(id) ? " on" : "");
+      b.textContent = H.phones[id];
+      const sm = document.createElement("small"); sm.textContent = H.active.includes(id) ? "משחק" : "מחכה"; b.appendChild(sm);
+      b.addEventListener("click", () => {
+        if (H.active.includes(id)) H.active = H.active.filter(x => x !== id);
+        else { H.active.push(id); if (H.active.length > 2) H.active.shift(); }
+        renderLobby(); send();
+      });
+      box.appendChild(b);
+    });
+    document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === H.mode)));
+    document.querySelectorAll(".kind").forEach(b => b.setAttribute("aria-pressed", String(H.kinds.includes(b.dataset.k))));
+    $("startBtn").disabled = !(H.active.length === 2 || (H.mode === "coop" && H.active.length >= 1)) || !H.kinds.length;
+  }
+  document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => { H.mode = b.dataset.mode; renderLobby(); }));
+  document.querySelectorAll(".kind").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.k; H.kinds = H.kinds.includes(k) ? H.kinds.filter(x => x !== k) : [...H.kinds, k]; renderLobby();
+  }));
+
+  /* מה שהטלפונים צריכים לדעת */
+  function pub() {
+    const names = {}; H.active.forEach(id => names[id] = H.phones[id] || "");
+    return { phase: S.phase, mode: S.mode, round: S.round || 0, count: S.count || 0, opts: S.opts || {}, ans: S.ans || {},
+      active: H.active, names, scores: S.scores || {}, team: S.team || 0, winner: S.winner || null, label: S.r ? S.r.label : "", kind: S.r ? S.r.kind : "" };
+  }
+  function send() { if (room && role === "host") room.emit("state", pub()).catch(() => {}); }
+
+  function startGame() {
+    clearTimers(); seen = {};
+    S = { phase: "count", mode: H.mode, round: 0, scores: {}, team: 0, winner: null, r: null, opts: {}, ans: {}, left: COOP_SECS };
+    H.active.forEach(id => S.scores[id] = 0);
+    $("lobby").hidden = true; $("game").hidden = false; $("hFoot").hidden = false;
+    $("game").classList.toggle("coop", S.mode === "coop");
+    tone([523]);
+    if (S.mode === "coop") {
+      countdown(() => {
+        coopTick = setInterval(() => {
+          S.left--; renderGame();
+          if (S.left <= 0) endGame();
+        }, 1000);
+        nextRound(true);
+      });
+    } else countdown(() => nextRound(true));
+  }
+  function countdown(done) {
+    S.phase = "count"; S.count = 3; renderGame(); send();
+    const step = () => { S.count--; if (S.count > 0) { tone([600]); renderGame(); send(); later(step, 800); } else done(); };
+    later(step, 800);
+  }
+  let kindBag = [];
+  function nextKind() { if (!kindBag.length) kindBag = shuffle(H.kinds.concat(H.kinds.includes("word") ? ["word"] : [])); return kindBag.pop(); }
+  function nextRound() {
+    if (S.phase === "end") return;
+    S.round++; S.winner = null; S.wrong = {};
+    const isEasy = id => EASY.includes(H.phones[id]);
+    S.r = makeRound(nextKind(), H.active.some(isEasy));
+    S.opts = {}; S.ans = {};
+    H.active.forEach(id => { const o = shuffle([S.r.correct, ...(isEasy(id) ? S.r.easy : S.r.hard)]); S.opts[id] = o; S.ans[id] = o.indexOf(S.r.correct); });
+    S.phase = "play"; S.playAt = Date.now();
+    renderGame(); send(); tone([784]);
+    if (S.mode === "duel") later(() => { if (S.phase === "play") result(null); }, 12000);
+  }
+  function onTap(p) {
+    const t = p.presence && p.presence.tap;
+    if (!t || S.phase !== "play" || t.r !== S.round || !H.active.includes(p.peer)) return;
+    const key = p.peer + ":" + t.n; if (seen[key]) return; seen[key] = 1;
+    if (t.i === S.ans[p.peer]) result(p.peer);
+    else { S.wrong[p.peer] = Date.now(); renderGame(); tone([220]); }
+  }
+  function result(winner) {
+    if (S.phase !== "play") return;
+    S.winner = winner; S.phase = "result";
+    if (winner) {
+      if (S.mode === "duel") S.scores[winner] = (S.scores[winner] || 0) + 1; else S.team++;
+      tone([659, 880, 1047]);
+      const lane = laneOf(winner); if (lane && S.mode === "duel") { const r = lane.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 3, 14, 160); }
+    }
+    renderGame(); send();
+    if (S.mode === "duel" && winner && S.scores[winner] >= GOAL) { later(endGame, 1600); return; }
+    later(nextRound, S.mode === "coop" ? 900 : 2300);
+  }
+  function endGame() {
+    clearTimers(); S.phase = "end";
+    let title, text;
+    if (S.mode === "duel") {
+      const [a, b] = H.active, sa = S.scores[a] || 0, sb = S.scores[b] || 0;
+      const w = sa >= sb ? a : b;
+      title = (H.phones[w] || "") + " תָּפַס רִאשׁוֹן!"; text = "כל הכבוד לשניכם – " + sa + " : " + sb;
+    } else {
+      let best = 0; try { best = +localStorage.getItem("catch-coop-best") || 0; } catch (e) {}
+      const rec = S.team > best; if (rec) try { localStorage.setItem("catch-coop-best", String(S.team)); } catch (e) {}
+      title = "תְּפַסְתֶּם יַחַד " + S.team + "!"; text = rec ? "שיא חדש של החיידר!" : "השיא של החיידר: " + best;
+    }
+    $("endTitle").textContent = title; $("endText").textContent = text; $("endcard").hidden = false;
+    burst(innerWidth / 2, innerHeight / 2, 30, Math.min(innerWidth, innerHeight) * 0.6); tone([523, 659, 784, 1047]);
+    renderGame(); send();
+  }
+  function toLobby() { clearTimers(); S = { phase: "lobby" }; renderLobby(); send(); }
+  $("startBtn").addEventListener("click", startGame);
+  $("againBtn").addEventListener("click", toLobby);
+  $("stopBtn").addEventListener("click", toLobby);
+  $("skipBtn").addEventListener("click", () => { if (S.phase === "play") result(null); });
+  $("hFs").addEventListener("click", () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} });
+
+  const laneOf = id => H.active[0] === id ? $("laneA") : H.active[1] === id ? $("laneB") : null;
+  function renderLane(el, id) {
+    el.textContent = "";
+    el.className = "lane";
+    if (!id) { el.classList.add("off"); return; }
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = H.phones[id] || "–"; el.appendChild(nm);
+    if (S.mode === "duel") {
+      const lad = document.createElement("div"); lad.className = "ladder";
+      let h = ""; for (let i = 0; i < GOAL; i++) h += '<i class="' + (i < (S.scores[id] || 0) ? "on" : "") + '" style="height:' + (22 + i * 12) + '%"></i>';
+      lad.innerHTML = h + STAR; el.appendChild(lad);
+      const sc = document.createElement("div"); sc.className = "sc"; sc.textContent = S.scores[id] || 0; el.appendChild(sc);
+    } else {
+      const sc = document.createElement("div"); sc.className = "sc"; sc.style.fontSize = "28px"; sc.style.color = "var(--muted)"; sc.textContent = H.phones[id] ? "מחובר" : "לא מחובר"; el.appendChild(sc);
+    }
+    if (S.winner === id) el.classList.add("win");
+    if (S.wrong && S.wrong[id] && Date.now() - S.wrong[id] < 400) el.classList.add("wrong");
+  }
+  function renderGame() {
+    if (S.phase === "lobby") return;
+    renderLane($("laneA"), H.active[0]); renderLane($("laneB"), H.active[1]);
+    const tgt = $("tgt"), sub = $("sub"), res = $("res"), lbl = $("lbl");
+    $("rnd").textContent = S.round ? "סיבוב " + S.round : "";
+    sub.className = "sub"; sub.textContent = ""; res.textContent = "";
+    const coop = S.mode === "coop";
+    $("timebar").hidden = !coop;
+    if (coop) $("timefill").style.width = Math.max(0, S.left / COOP_SECS * 100) + "%";
+    if (S.phase === "count") { lbl.textContent = "מִתְכּוֹנְנִים..."; tgt.className = "tgt cnt"; tgt.textContent = S.count; return; }
+    if (!S.r) return;
+    lbl.textContent = S.r.label || "";
+    tgt.className = "tgt" + (S.r.kind === "word" ? " word" : "");
+    tgt.textContent = S.r.target;
+    if (S.r.kind === "nikud") { sub.className = "sub " + (S.r.up ? "rosh" : "beten"); sub.textContent = S.r.sub; }
+    if (S.phase === "result" || S.phase === "end") {
+      if (S.r.kind === "nikud") tgt.textContent = S.r.correct;
+      res.textContent = S.winner ? (H.phones[S.winner] || "") + " תָּפַס! קוֹרְאִים בְּקוֹל" : "אַף אֶחָד לֹא תָּפַס – הִנֵּה זֶה!";
+    }
+    if (coop) res.textContent = (S.phase === "result" && S.winner ? (H.phones[S.winner] || "") + " תָּפַס! · " : "") + "בְּיַחַד: " + S.team + " · עוֹד " + Math.max(0, S.left) + " שְׁנִיּוֹת";
+  }
+
+  /* =====================================================================
+     טלפון: בוחרים שם, ומקבלים את המשבצות מהמסך של הכיתה
+     ===================================================================== */
+  let linked = false, me = null, myName = null, st = null, tapN = 0, frozenUntil = 0, doneRound = -1, myPick = null;
+  try { myName = sessionStorage.getItem("catch-name"); } catch (e) {}
+  async function playerInit() {
+    if (!JOIN) { pMsg("סורקים את הקוד", "סורקים במצלמה את הקוד שעל הלוח"); return; }
+    renderPlayer();
+    room = await playerRoom(JOIN);
+    room.onConnection(on => { linked = on; renderPlayer(); });
+    room.onPeers(ch => { const m = ch.peers.find(p => p.sameTab); if (m) me = m.peer; renderPlayer(); });
+    room.on("state", msg => { if (msg.sameTab) return; const prevRound = st && st.round; st = msg.data || null; if (st && st.round !== prevRound) { myPick = null; } renderPlayer(); });
+    if (myName) room.presence({ role: "player", name: myName }).catch(() => {});
+  }
+  function choose(n) { myName = n; try { sessionStorage.setItem("catch-name", n); } catch (e) {} if (room) room.presence({ role: "player", name: n, tap: null }).catch(() => {}); renderPlayer(); }
+  $("pChange").addEventListener("click", () => { myName = null; try { sessionStorage.removeItem("catch-name"); } catch (e) {} if (room) room.presence({ role: null, name: null }).catch(() => {}); renderPlayer(); });
+
+  function pMsg(a, b, extra) {
+    const body = $("pbody"); body.textContent = "";
+    if (extra) body.insertAdjacentHTML("beforeend", extra);
+    const h = document.createElement("p"); h.className = "pmsg"; h.textContent = a; body.appendChild(h);
+    if (b) { const s = document.createElement("p"); s.className = "psub"; s.textContent = b; body.appendChild(s); }
+  }
+  function renderPlayer() {
+    $("pName").textContent = myName || "תפוס!";
+    $("pChange").hidden = !myName;
+    const body = $("pbody");
+    if (!myName) {
+      body.textContent = "";
+      const h = document.createElement("p"); h.className = "pmsg"; h.textContent = "מִי אַתָּה?"; body.appendChild(h);
+      const g = document.createElement("div"); g.className = "names";
+      KIDS.forEach(k => { const b = document.createElement("button"); b.type = "button"; b.textContent = k; b.addEventListener("click", () => choose(k)); g.appendChild(b); });
+      body.appendChild(g); $("pScore").textContent = ""; return;
+    }
+    const inGame = st && me && (st.active || []).includes(me);
+    $("pScore").textContent = inGame && st.mode === "duel" ? (st.scores[me] || 0) : inGame && st.mode === "coop" ? "יחד: " + st.team : "";
+    if (!linked && !st) { pMsg("מִתְחַבְּרִים...", "רגע, מתחברים ללוח"); return; }
+    if (!st || st.phase === "lobby") { pMsg("שָׁלוֹם " + myName + "!", inGame ? "אתה בפנים! מחכים שהמורה יתחיל" : "מחכים שהמורה יבחר מי משחק"); return; }
+    if (!inGame) { pMsg("עַכְשָׁיו מְשַׂחֲקִים חֲבֵרִים", "מעודדים! התור שלך יגיע"); return; }
+    if (st.phase === "count") { body.textContent = ""; const c = document.createElement("div"); c.className = "pcnt"; c.textContent = st.count; body.appendChild(c); const s = document.createElement("p"); s.className = "psub"; s.textContent = "מסתכלים על הלוח!"; body.appendChild(s); return; }
+    if (st.phase === "end") {
+      if (st.mode === "coop") pMsg("תְּפַסְתֶּם " + st.team + "!", "כל הכבוד לכם!", STAR.replace("<svg", '<svg class="star"'));
+      else pMsg("כׇּל הַכָּבוֹד!", "שיחקת יפה. מסתכלים על הלוח", STAR.replace("<svg", '<svg class="star"'));
+      return;
+    }
+    const opts = (st.opts || {})[me] || [];
+    if (!opts.length) { pMsg("מסתכלים על הלוח!", ""); return; }
+    body.textContent = "";
+    const look = document.createElement("div"); look.className = "look";
+    look.textContent = st.phase === "result" ? (st.winner === me ? "תָּפַסְתָּ! קוֹרֵא בְּקוֹל" : st.winner ? "כִּמְעַט! בַּסִּבּוּב הַבָּא" : "הַסִּבּוּב נִגְמַר") : "מסתכלים על הלוח ותופסים!";
+    body.appendChild(look);
+    const g = document.createElement("div"); g.className = "tiles" + (opts.length <= 4 ? " four" : "") + (Date.now() < frozenUntil ? " frozen" : "");
+    opts.forEach((w, i) => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "tile n" + (plain(w).length > 4 ? " sm" : "");
+      b.textContent = w;
+      const ans = st.ans[me];
+      if (myPick && myPick.i === i) b.classList.add(myPick.ok ? "ok" : "bad");
+      if (st.phase === "result" && i === ans) b.classList.add("ok");
+      b.addEventListener("click", () => tap(i));
+      g.appendChild(b);
+    });
+    body.appendChild(g);
+  }
+  function tap(i) {
+    if (!st || st.phase !== "play" || Date.now() < frozenUntil || doneRound === st.round) return;
+    const ok = i === st.ans[me];
+    myPick = { i, ok };
+    tapN++;
+    if (room) room.presence({ tap: { r: st.round, i, n: tapN } }).catch(() => {});
+    if (ok) { doneRound = st.round; try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} }
+    else { frozenUntil = Date.now() + 1200; setTimeout(() => { myPick = null; renderPlayer(); }, 1200); }
+    renderPlayer();
+  }
+
+  /* ---------- התחלה ---------- */
+  if (JOIN) go("player");
+  else if (role === "host") go("host");
+  else if (Math.min(innerWidth, innerHeight) < 560) go("player");
+})();
+</script>
+</body>
+</html>
